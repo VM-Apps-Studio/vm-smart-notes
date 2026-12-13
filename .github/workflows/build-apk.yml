@@ -39,7 +39,7 @@ jobs:
 
       - name: Apply VM Smart Notes app icon
         run: |
-          for dir in android/app/src/main/res/mipmap-*; do
+          for dir in android/app/src/main/res/mipmap-*dpi; do
             if [ -d "$dir" ]; then
               cp public/icons/icon-192.png "$dir/ic_launcher.png" || true
               cp public/icons/icon-192.png "$dir/ic_launcher_round.png" || true
