@@ -1,0 +1,58 @@
+{
+  "name": "VM Smart Notes",
+  "short_name": "VM Smart Notes",
+  "description": "रिच टेक्स्ट, कोड ब्लॉक, टू-डू, प्रश्न, कोलैप्सिबल सेक्शन और Google Drive सिंक के साथ ऑफ़लाइन-फर्स्ट नोटबुक।",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "lang": "hi",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "नया नोट",
+      "short_name": "नया नोट",
+      "description": "तुरंत नया नोट बनाएँ",
+      "url": "./index.html?action=new-note",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "नई टू-डू सूची",
+      "short_name": "टू-डू",
+      "description": "चेकलिस्ट के साथ नया नोट बनाएँ",
+      "url": "./index.html?action=new-checklist",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "खोजें",
+      "short_name": "खोजें",
+      "description": "सभी नोट्स में खोजें",
+      "url": "./index.html?action=search",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
+}
