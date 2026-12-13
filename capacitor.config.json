@@ -1,0 +1,6 @@
+{
+  "appId": "com.vmappsstudio.vmsmartnotes",
+  "appName": "VM Smart Notes",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
