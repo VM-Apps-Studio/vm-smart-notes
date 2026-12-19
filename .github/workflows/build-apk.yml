@@ -8,25 +8,28 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      PKG_PATH: android/app/src/main/java/com/vmappsstudio/vmsmartnotes
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: 'npm'
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Install dependencies and build web app
         run: |
-          npm install
+          npm ci || npm install
           npm run build
 
       - name: Wrap with Capacitor Android
@@ -37,7 +40,12 @@ jobs:
           fi
           npx cap copy android
 
-      - name: Apply VM Smart Notes app icon
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          build-root-directory: android
+
+      - name: Apply VM Smart Notes app icon (mipmap-*dpi only)
         run: |
           for dir in android/app/src/main/res/mipmap-*dpi; do
             if [ -d "$dir" ]; then
@@ -47,6 +55,111 @@ jobs:
             fi
           done
 
+      - name: Inject Auto-Update permissions, Kotlin files & Capacitor bridge
+        run: |
+          mkdir -p "$PKG_PATH" android/app/src/main/res/xml
+          cp native-android/AppUpdateChecker.kt "$PKG_PATH/AppUpdateChecker.kt"
+          cp native-android/AppUpdatePlugin.kt "$PKG_PATH/AppUpdatePlugin.kt"
+          cp native-android/file_paths.xml android/app/src/main/res/xml/file_paths.xml
+
+          python3 - << 'PY'
+          import os, re, json
+
+          with open("package.json", "r", encoding="utf-8") as f:
+              pkg = json.load(f)
+          version_name = pkg.get("version", "1.0.0")
+          version_code = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+
+          for perm in [
+              'android.permission.INTERNET',
+              'android.permission.REQUEST_INSTALL_PACKAGES',
+          ]:
+              tag = f'<uses-permission android:name="{perm}" />'
+              if perm not in manifest:
+                  manifest = manifest.replace(
+                      "<application",
+                      f"    {tag}\n\n    <application",
+                      1,
+                  )
+
+          if "androidx.core.content.FileProvider" not in manifest:
+              provider = (
+                  '        <provider\n'
+                  '            android:name="androidx.core.content.FileProvider"\n'
+                  '            android:authorities="${applicationId}.fileprovider"\n'
+                  '            android:exported="false"\n'
+                  '            android:grantUriPermissions="true">\n'
+                  '            <meta-data\n'
+                  '                android:name="android.support.FILE_PROVIDER_PATHS"\n'
+                  '                android:resource="@xml/file_paths" />\n'
+                  '        </provider>\n'
+              )
+              manifest = manifest.replace("</application>", f"{provider}    </application>", 1)
+
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+
+          root_gradle_path = "android/build.gradle"
+          with open(root_gradle_path, "r", encoding="utf-8") as f:
+              root_gradle = f.read()
+          if "kotlin-gradle-plugin" not in root_gradle:
+              root_gradle = re.sub(
+                  r"(dependencies\s*\{)",
+                  r'\1\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21"',
+                  root_gradle,
+                  count=1,
+              )
+          with open(root_gradle_path, "w", encoding="utf-8") as f:
+              f.write(root_gradle)
+
+          app_gradle_path = "android/app/build.gradle"
+          with open(app_gradle_path, "r", encoding="utf-8") as f:
+              app_gradle = f.read()
+          if "kotlin-android" not in app_gradle and "org.jetbrains.kotlin.android" not in app_gradle:
+              app_gradle = "apply plugin: 'kotlin-android'\n" + app_gradle
+          if "kotlinOptions" not in app_gradle:
+              app_gradle = re.sub(
+                  r"(android\s*\{)",
+                  r'\1\n    kotlinOptions {\n        jvmTarget = "21"\n    }',
+                  app_gradle,
+                  count=1,
+              )
+          app_gradle = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", app_gradle)
+          app_gradle = re.sub(r'versionName\s+"[^"]*"', f'versionName "{version_name}"', app_gradle)
+          with open(app_gradle_path, "w", encoding="utf-8") as f:
+              f.write(app_gradle)
+
+          main_activity_path = "android/app/src/main/java/com/vmappsstudio/vmsmartnotes/MainActivity.java"
+          if os.path.exists(main_activity_path):
+              with open(main_activity_path, "r", encoding="utf-8") as f:
+                  ma = f.read()
+              if "AppUpdatePlugin" not in ma:
+                  if "onCreate" not in ma:
+                      ma = ma.replace(
+                          "import com.getcapacitor.BridgeActivity;",
+                          "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;",
+                          1,
+                      )
+                      ma = re.sub(
+                          r"(public class MainActivity extends BridgeActivity\s*\{)",
+                          r"\1\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(AppUpdatePlugin.class);\n        super.onCreate(savedInstanceState);\n    }\n",
+                          ma,
+                          count=1,
+                      )
+                  else:
+                      ma = ma.replace(
+                          "super.onCreate(savedInstanceState);",
+                          "registerPlugin(AppUpdatePlugin.class);\n        super.onCreate(savedInstanceState);",
+                          1,
+                      )
+              with open(main_activity_path, "w", encoding="utf-8") as f:
+                  f.write(ma)
+          PY
+
       - name: Build Debug APK
         run: |
           cd android
@@ -54,7 +167,7 @@ jobs:
           ./gradlew assembleDebug
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: vm-smart-notes-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk

@@ -5,6 +5,7 @@ import { formatDateTimeIN } from '../lib/noteUtils';
 import { getDB } from '../lib/db';
 import { generateRecoveryPhrase, hashPin } from '../lib/crypto';
 import { downloadBlob } from '../lib/exportImport';
+import { AppUpdateCheckResult, checkForAppUpdates, downloadAndInstallUpdate, getInstalledVersionLabel } from '../lib/appUpdate';
 
 interface SettingsScreenProps {
   settings: AppSettings;
@@ -45,6 +46,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [recoveryPhrase, setRecoveryPhrase] = useState('');
   const [eraseText, setEraseText] = useState('');
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [installedVersion, setInstalledVersion] = useState<string>('v1.0.0');
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateDownloading, setUpdateDownloading] = useState(false);
+  const [updateResult, setUpdateResult] = useState<AppUpdateCheckResult | null>(null);
+  const [updateStatusMsg, setUpdateStatusMsg] = useState('');
   const [notifStatus, setNotifStatus] = useState<string>(
     typeof Notification !== 'undefined' ? Notification.permission : 'denied'
   );
@@ -56,7 +62,45 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       const total = atts.reduce((acc, a) => acc + (a.deleted ? 0 : a.sizeBytes || 0), 0);
       setStorageBytes(total);
     })();
+    getInstalledVersionLabel().then(setInstalledVersion).catch(() => {});
   }, []);
+
+  const handleCheckForUpdates = async () => {
+    setUpdateChecking(true);
+    setUpdateStatusMsg(t(lang, 'checkingUpdates'));
+    setUpdateResult(null);
+    try {
+      const res = await checkForAppUpdates();
+      setUpdateResult(res);
+      if (res.updateAvailable) {
+        setUpdateStatusMsg(`${t(lang, 'updateAvailableTitle')}: v${res.latestVersionName} (${res.latestVersionCode})`);
+      } else {
+        setUpdateStatusMsg(t(lang, 'upToDateMsg'));
+      }
+    } catch {
+      setUpdateStatusMsg(t(lang, 'updateErrorMsg'));
+    } finally {
+      setUpdateChecking(false);
+    }
+  };
+
+  const handleDownloadUpdate = async () => {
+    if (!updateResult?.apkUrl) return;
+    setUpdateDownloading(true);
+    setUpdateStatusMsg(t(lang, 'downloadingUpdate'));
+    try {
+      const status = await downloadAndInstallUpdate(updateResult.apkUrl, updateResult.latestVersionName);
+      if (status === 'permission_required') {
+        setUpdateStatusMsg(t(lang, 'installPermissionPrompt'));
+      } else {
+        onToast(t(lang, 'downloadingUpdate'));
+      }
+    } catch {
+      setUpdateStatusMsg(t(lang, 'updateErrorMsg'));
+    } finally {
+      setUpdateDownloading(false);
+    }
+  };
 
   const handleSetPin = async () => {
     if (!/^\d{4,8}$/.test(pinInput)) {
@@ -424,7 +468,35 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <h3 style={{ margin: 0, fontSize: '16px' }}>{t(lang, 'secAbout')}</h3>
         <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          {t(lang, 'appName')} v1.0.0 — {t(lang, 'whereDataLives')}
+          {t(lang, 'appName')} {installedVersion} — {t(lang, 'whereDataLives')}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={updateChecking || updateDownloading}
+              onClick={handleCheckForUpdates}
+            >
+              {updateChecking ? t(lang, 'checkingUpdates') : t(lang, 'checkForUpdatesBtn')}
+            </button>
+            {updateResult?.updateAvailable && (
+              <button
+                type="button"
+                className="btn"
+                disabled={updateDownloading}
+                onClick={handleDownloadUpdate}
+              >
+                {updateDownloading ? t(lang, 'downloadingUpdate') : t(lang, 'downloadAndInstallBtn')}
+              </button>
+            )}
+          </div>
+          {updateStatusMsg && (
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+              {updateStatusMsg}
+              {updateResult?.updateAvailable && updateResult.releaseNotes ? ` — ${updateResult.releaseNotes}` : ''}
+            </div>
+          )}
         </div>
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--danger)' }}>{t(lang, 'eraseConfirmPrompt')}</div>
