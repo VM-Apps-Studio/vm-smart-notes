@@ -1,8 +1,6 @@
 name: Build VM Smart Notes APK
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -160,14 +158,55 @@ jobs:
                   f.write(ma)
           PY
 
-      - name: Build Debug APK
+      - name: Build non-debuggable Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+
+      - name: Sign Release APK with persistent keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.VMNOTES_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.VMNOTES_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.VMNOTES_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.VMNOTES_KEY_PASS }}
+        run: |
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          OUT_APK="vm-smart-notes-release.apk"
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$RUNNER_TEMP/release.jks" \
+              --ks-pass "pass:${KEYSTORE_PASS:-android}" \
+              --ks-key-alias "${KEY_ALIAS:-vmnotes}" \
+              --key-pass "pass:${KEY_PASS:-${KEYSTORE_PASS:-android}}" \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$OUT_APK" \
+              "$RUNNER_TEMP/aligned.apk"
+            rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/aligned.apk"
+          else
+            DEBUG_KS="$HOME/.android/debug.keystore"
+            if [ ! -f "$DEBUG_KS" ]; then
+              keytool -genkey -v -keystore "$DEBUG_KS" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$DEBUG_KS" \
+              --ks-pass pass:android \
+              --ks-key-alias androiddebugkey \
+              --key-pass pass:android \
+              --out "$OUT_APK" \
+              "$RUNNER_TEMP/aligned.apk"
+            rm -f "$RUNNER_TEMP/aligned.apk"
+          fi
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v6
         with:
           name: vm-smart-notes-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: vm-smart-notes-release.apk

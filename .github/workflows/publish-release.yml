@@ -73,7 +73,6 @@ jobs:
           python3 - << 'PY'
           import os, re, json
 
-          # 1. Version info from package.json / tag / run_number
           with open("package.json", "r", encoding="utf-8") as f:
               pkg = json.load(f)
           version_name = os.environ.get("GITHUB_REF_NAME", "")
@@ -83,7 +82,6 @@ jobs:
               version_name = version_name.lstrip("v")
           version_code = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
 
-          # 2. AndroidManifest.xml permissions + FileProvider
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               manifest = f.read()
@@ -117,7 +115,6 @@ jobs:
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(manifest)
 
-          # 3. Enable Kotlin Gradle plugin in android/build.gradle and android/app/build.gradle
           root_gradle_path = "android/build.gradle"
           with open(root_gradle_path, "r", encoding="utf-8") as f:
               root_gradle = f.read()
@@ -143,20 +140,11 @@ jobs:
                   app_gradle,
                   count=1,
               )
-          app_gradle = re.sub(
-              r"versionCode\s+\d+",
-              f"versionCode {version_code}",
-              app_gradle,
-          )
-          app_gradle = re.sub(
-              r'versionName\s+"[^"]*"',
-              f'versionName "{version_name}"',
-              app_gradle,
-          )
+          app_gradle = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", app_gradle)
+          app_gradle = re.sub(r'versionName\s+"[^"]*"', f'versionName "{version_name}"', app_gradle)
           with open(app_gradle_path, "w", encoding="utf-8") as f:
               f.write(app_gradle)
 
-          # 4. Register AppUpdatePlugin in MainActivity.java
           main_activity_path = "android/app/src/main/java/com/vmappsstudio/vmsmartnotes/MainActivity.java"
           if os.path.exists(main_activity_path):
               with open(main_activity_path, "r", encoding="utf-8") as f:
@@ -183,7 +171,6 @@ jobs:
               with open(main_activity_path, "w", encoding="utf-8") as f:
                   f.write(ma)
 
-          # Export version outputs
           gh_env = os.environ.get("GITHUB_ENV")
           if gh_env:
               with open(gh_env, "a", encoding="utf-8") as f:
@@ -191,37 +178,53 @@ jobs:
                   f.write(f"VERSION_CODE={version_code}\n")
           PY
 
-      - name: Build APK
+      - name: Build non-debuggable Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Sign APK with persistent keystore (if configured)
+      - name: Sign Release APK with persistent keystore
         env:
           KEYSTORE_B64: ${{ secrets.VMNOTES_KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.VMNOTES_KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.VMNOTES_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.VMNOTES_KEY_PASS }}
         run: |
-          RAW_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           OUT_APK="${APP_KEY}-v${VERSION_NAME}-b${VERSION_CODE}.apk"
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$RAW_APK" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
             "$BUILD_TOOLS_DIR/apksigner" sign \
               --ks "$RUNNER_TEMP/release.jks" \
               --ks-pass "pass:${KEYSTORE_PASS:-android}" \
               --ks-key-alias "${KEY_ALIAS:-vmnotes}" \
               --key-pass "pass:${KEY_PASS:-${KEYSTORE_PASS:-android}}" \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
               --out "$OUT_APK" \
               "$RUNNER_TEMP/aligned.apk"
             rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/aligned.apk"
-            echo "Signed APK created: $OUT_APK"
+            echo "Signed non-debuggable Release APK created: $OUT_APK"
           else
-            cp "$RAW_APK" "$OUT_APK"
-            echo "Keystore secret not set; using debug-signed APK: $OUT_APK"
+            echo "::warning::VMNOTES_KEYSTORE_B64 not set; falling back to debug-signed release APK."
+            DEBUG_KS="$HOME/.android/debug.keystore"
+            if [ ! -f "$DEBUG_KS" ]; then
+              keytool -genkey -v -keystore "$DEBUG_KS" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$DEBUG_KS" \
+              --ks-pass pass:android \
+              --ks-key-alias androiddebugkey \
+              --key-pass pass:android \
+              --out "$OUT_APK" \
+              "$RUNNER_TEMP/aligned.apk"
+            rm -f "$RUNNER_TEMP/aligned.apk"
           fi
           echo "APK_FILE=$OUT_APK" >> "$GITHUB_ENV"
 
