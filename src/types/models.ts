@@ -155,6 +155,7 @@ export interface AppSettings {
   id: 'main';
   language: LanguageCode;
   theme: ThemeMode;
+  amoledDark?: boolean;
   accentColour: string;
   defaultFontFamily: string;
   defaultFontSize: number;

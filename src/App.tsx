@@ -218,10 +218,11 @@ export default function App() {
     const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const resolvedTheme = settings.theme === 'system' ? (sysDark ? 'dark' : 'light') : settings.theme;
     root.setAttribute('data-theme', resolvedTheme);
+    root.setAttribute('data-amoled', resolvedTheme === 'dark' && settings.amoledDark ? 'true' : 'false');
     root.setAttribute('data-code-theme', settings.codeTheme);
     root.style.setProperty('--accent', settings.accentColour);
     root.lang = settings.language;
-  }, [settings.theme, settings.codeTheme, settings.accentColour, settings.language]);
+  }, [settings.theme, settings.amoledDark, settings.codeTheme, settings.accentColour, settings.language]);
 
   // Online/offline listeners & PWA install prompt
   useEffect(() => {
@@ -720,46 +721,24 @@ export default function App() {
 
       {/* Sidebar */}
       <aside className={`sidebar no-print ${sidebarOpen ? 'open' : ''}`} aria-label="Sidebar">
-        <div style={{ padding: '14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <img src={appLogo} alt="VM Smart Notes" style={{ width: '28px', height: '28px', borderRadius: '6px' }} />
-            <strong style={{ fontSize: '16px' }}>{t(lang, 'appName')}</strong>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            style={{ minHeight: '32px', padding: '2px 8px', fontSize: '12px' }}
-            onClick={() => updateSettings({ language: lang === 'hi' ? 'en' : 'hi' })}
-          >
-            {lang === 'hi' ? 'EN' : 'हिन्दी'}
-          </button>
+        <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <img src={appLogo} alt="VM Smart Notes" style={{ width: '28px', height: '28px', borderRadius: '7px' }} />
+          <strong style={{ fontSize: '16px', lineHeight: 1.3 }}>{t(lang, 'appName')}</strong>
         </div>
 
-        <nav style={{ padding: '8px', display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+        <nav style={{ padding: '4px 10px 16px', display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+          {/* 1. Quick Access */}
           {[
-            { id: 'home', icon: <Home size={17} />, label: t(lang, 'home'), filter: 'all' as SpecialFilter },
-            { id: 'notes', icon: <FileText size={17} />, label: t(lang, 'allNotes'), filter: 'all' as SpecialFilter },
-            { id: 'pinned', icon: <Pin size={17} />, label: t(lang, 'pinned'), filter: 'pinned' as SpecialFilter },
-            { id: 'fav', icon: <Star size={17} />, label: t(lang, 'favourites'), filter: 'favourites' as SpecialFilter },
-            { id: 'tasks', icon: <CheckSquare size={17} />, label: t(lang, 'tasks'), filter: 'all' as SpecialFilter },
-            { id: 'search', icon: <Search size={17} />, label: t(lang, 'search'), filter: 'all' as SpecialFilter },
+            { id: 'home', icon: <Home size={17} />, label: t(lang, 'home'), filter: 'all' as SpecialFilter, active: screen === 'home' },
+            { id: 'notes', icon: <FileText size={17} />, label: t(lang, 'allNotes'), filter: 'all' as SpecialFilter, active: screen === 'notes' && specialFilter === 'all' },
+            { id: 'pinned', icon: <Pin size={17} />, label: t(lang, 'pinned'), filter: 'pinned' as SpecialFilter, active: screen === 'notes' && specialFilter === 'pinned' },
+            { id: 'fav', icon: <Star size={17} />, label: t(lang, 'favourites'), filter: 'favourites' as SpecialFilter, active: screen === 'notes' && specialFilter === 'favourites' },
+            { id: 'tasks', icon: <CheckSquare size={17} />, label: t(lang, 'tasks'), filter: 'all' as SpecialFilter, active: screen === 'tasks' },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
-              className="btn"
-              style={{
-                justifyContent: 'flex-start',
-                border: 'none',
-                background:
-                  (item.id === 'home' && screen === 'home') ||
-                  (item.id === 'notes' && screen === 'notes' && specialFilter === 'all') ||
-                  (item.id === 'pinned' && screen === 'notes' && specialFilter === 'pinned') ||
-                  (item.id === 'fav' && screen === 'notes' && specialFilter === 'favourites') ||
-                  (item.id === screen)
-                    ? 'var(--accent-soft)'
-                    : 'transparent',
-              }}
+              className={`sidebar-item ${item.active ? 'active' : ''}`}
               onClick={() => {
                 if (item.id === 'pinned' || item.id === 'fav') {
                   navTo('notes', item.filter);
@@ -768,60 +747,94 @@ export default function App() {
                 }
               }}
             >
-              {item.icon} {item.label}
+              {item.icon} <span>{item.label}</span>
             </button>
           ))}
 
-          <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', padding: '10px 10px 4px', textTransform: 'uppercase' }}>
-            {t(lang, 'notebooks')}
-          </div>
+          {/* 2. Organize (Notebooks & Tags) */}
+          <div className="sidebar-section-label">{t(lang, 'secOrganize')}</div>
           {notebooks.filter((n) => !n.deleted).map((nb) => (
             <button
               key={nb.id}
               type="button"
-              className="btn"
-              style={{
-                justifyContent: 'flex-start',
-                border: 'none',
-                background: screen === 'notes' && specialFilter === 'notebook' && selectedNotebookId === nb.id ? 'var(--accent-soft)' : 'transparent',
-              }}
+              className={`sidebar-item ${screen === 'notes' && specialFilter === 'notebook' && selectedNotebookId === nb.id ? 'active' : ''}`}
               onClick={() => {
                 setSelectedNotebookId(nb.id);
                 setSelectedCategoryId(null);
                 navTo('notes', 'notebook');
               }}
             >
-              <Book size={16} style={{ color: nb.colour }} /> {nb.name}
+              <Book size={16} style={{ color: nb.colour, flexShrink: 0 }} /> <span>{nb.name}</span>
             </button>
           ))}
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('notebooks')}>
-            <FolderOpen size={16} /> {t(lang, 'notebooks')} ({t(lang, 'edit')})
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'notebooks' ? 'active' : ''}`}
+            onClick={() => navTo('notebooks')}
+          >
+            <FolderOpen size={16} /> <span>{t(lang, 'manageNotebooksLabel')}</span>
+          </button>
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'tags' ? 'active' : ''}`}
+            onClick={() => navTo('tags')}
+          >
+            <TagIcon size={16} /> <span>{t(lang, 'tags')}</span>
           </button>
 
-          <div style={{ borderTop: '1px solid var(--border)', margin: '8px 0' }} />
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('tags')}>
-            <TagIcon size={16} /> {t(lang, 'tags')}
+          {/* 3. Library */}
+          <div className="sidebar-section-label">{t(lang, 'secLibrary')}</div>
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'locked' ? 'active' : ''}`}
+            onClick={() => navTo('locked')}
+          >
+            <Lock size={16} /> <span>{t(lang, 'lockedNotes')}</span>
           </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('archive')}>
-            <Archive size={16} /> {t(lang, 'archive')}
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'archive' ? 'active' : ''}`}
+            onClick={() => navTo('archive')}
+          >
+            <Archive size={16} /> <span>{t(lang, 'archive')}</span>
           </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('locked')}>
-            <Lock size={16} /> {t(lang, 'lockedNotes')}
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'trash' ? 'active' : ''}`}
+            onClick={() => navTo('trash')}
+          >
+            <Trash2 size={16} /> <span>{t(lang, 'trash')}</span>
           </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('trash')}>
-            <Trash2 size={16} /> {t(lang, 'trash')}
+
+          {/* 4. System */}
+          <div className="sidebar-section-label">{t(lang, 'secSystem')}</div>
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'sync' ? 'active' : ''}`}
+            onClick={() => navTo('sync')}
+          >
+            <HardDrive size={16} /> <span>{t(lang, 'syncStatusTitle')}</span>
           </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('backup')}>
-            <Download size={16} /> {t(lang, 'backupExport')}
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'backup' ? 'active' : ''}`}
+            onClick={() => navTo('backup')}
+          >
+            <Download size={16} /> <span>{t(lang, 'backupExport')}</span>
           </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('sync')}>
-            <HardDrive size={16} /> {t(lang, 'syncStatusTitle')}
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'help' ? 'active' : ''}`}
+            onClick={() => navTo('help')}
+          >
+            <HelpCircle size={16} /> <span>{t(lang, 'helpShortcuts')}</span>
           </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('help')}>
-            <HelpCircle size={16} /> {t(lang, 'helpShortcuts')}
-          </button>
-          <button type="button" className="btn" style={{ justifyContent: 'flex-start', border: 'none' }} onClick={() => navTo('settings')}>
-            <SettingsIcon size={16} /> {t(lang, 'settings')}
+          <button
+            type="button"
+            className={`sidebar-item ${screen === 'settings' ? 'active' : ''}`}
+            onClick={() => navTo('settings')}
+          >
+            <SettingsIcon size={16} /> <span>{t(lang, 'settings')}</span>
           </button>
         </nav>
       </aside>
@@ -853,12 +866,12 @@ export default function App() {
 
             <button
               type="button"
-              className="btn"
-              style={{ minHeight: '36px', padding: '4px 10px', fontSize: '12px' }}
+              className="v2-btn"
+              style={{ minHeight: '34px', padding: '0 10px', fontSize: '12px', flexShrink: 0 }}
               onClick={() => updateSettings({ language: lang === 'hi' ? 'en' : 'hi' })}
               aria-label={t(lang, 'languageLabel')}
             >
-              <Globe size={14} /> {lang === 'hi' ? 'EN' : 'हिन्दी'}
+              <Globe size={13} /> {lang === 'hi' ? 'EN' : 'हि'}
             </button>
 
             {screen === 'editor' && activeNote && (
@@ -1429,7 +1442,7 @@ export default function App() {
       </div>
 
       {/* Floating New Note Button */}
-      {screen !== 'editor' && (
+      {!['editor', 'settings', 'backup', 'sync', 'help', 'search'].includes(screen) && (
         <div className="no-print">
           {newMenuOpen && (
             <div

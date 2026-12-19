@@ -4,16 +4,23 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-hand: 'Caveat', 'Noto Sans Devanagari', cursive;
 
-  --accent: #4f46e5;
-  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent: #2563eb;
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --accent-text: #ffffff;
 
-  --bg-app: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --bg-hover: #e2e8f0;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* UI Engine v2.0 Surface Contrast Tokens */
+  --surface-lowest: #f2f4f8;
+  --surface-low: #f7f8fb;
+  --surface-default: #ffffff;
+  --surface-high: #eef1f6;
+  --surface-highest: #e4e9f2;
+
+  --bg-app: var(--surface-lowest);
+  --bg-surface: var(--surface-default);
+  --bg-subtle: var(--surface-high);
+  --bg-hover: var(--surface-highest);
+  --border: color-mix(in srgb, #0f172a 9%, transparent);
+  --border-strong: color-mix(in srgb, #0f172a 16%, transparent);
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -31,21 +38,31 @@
   --code-header: #0f172a;
   --code-border: #334155;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.10);
   --tap-min: 44px;
+
+  /* Bilingual Typography Lock */
+  --lh-ui: 1.45;
+  --lh-body: 1.55;
 }
 
 [data-theme='dark'] {
-  --bg-app: #0b1120;
-  --bg-surface: #111827;
-  --bg-subtle: #1e293b;
-  --bg-hover: #283548;
-  --border: #263143;
-  --border-strong: #3b4a62;
+  --surface-lowest: #0a0f1a;
+  --surface-low: #101624;
+  --surface-default: #141c2c;
+  --surface-high: #1d2638;
+  --surface-highest: #273247;
+
+  --bg-app: var(--surface-lowest);
+  --bg-surface: var(--surface-default);
+  --bg-subtle: var(--surface-high);
+  --bg-hover: var(--surface-highest);
+  --border: color-mix(in srgb, #ffffff 8%, transparent);
+  --border-strong: color-mix(in srgb, #ffffff 15%, transparent);
 
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
@@ -64,7 +81,17 @@
   --code-border: #2c3a52;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.50);
+}
+
+/* AMOLED Pure Black mode */
+[data-theme='dark'][data-amoled='true'] {
+  --surface-lowest: #000000;
+  --surface-low: #08080a;
+  --surface-default: #101014;
+  --surface-high: #18181d;
+  --surface-highest: #222228;
+  --border: color-mix(in srgb, #ffffff 7%, transparent);
 }
 
 [data-code-theme='light'] {
