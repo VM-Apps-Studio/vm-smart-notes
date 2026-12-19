@@ -27,6 +27,7 @@ import {
   Tag as TagIcon,
   Trash2,
   Unlock,
+  X,
 } from 'lucide-react';
 import {
   ActiveScreen,
@@ -124,6 +125,9 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'idle'>('saved');
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [topSearchOpen, setTopSearchOpen] = useState(false);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+  const prevScreenRef = useRef<ActiveScreen>('home');
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [noteActionsOpen, setNoteActionsOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -843,33 +847,97 @@ export default function App() {
       <div className="main-area">
         {/* Top Bar */}
         <header className="top-bar no-print">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-            <button type="button" className="icon-btn" onClick={() => setSidebarOpen((v) => !v)} aria-label={t(lang, 'menu')}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                <line x1="4" y1="8.5" x2="20" y2="8.5" />
-                <line x1="4" y1="15.5" x2="15" y2="15.5" />
-              </svg>
-            </button>
-            {screen === 'editor' && (
-              <button type="button" className="icon-btn" onClick={() => setScreen('notes')} aria-label={t(lang, 'back')}>
+          {topSearchOpen || screen === 'search' ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => {
+                  setTopSearchOpen(false);
+                  setGlobalSearchQuery('');
+                  if (screen === 'search') {
+                    setScreen(prevScreenRef.current === 'search' ? 'home' : prevScreenRef.current);
+                  }
+                }}
+                aria-label={t(lang, 'back')}
+              >
                 <ChevronLeft size={20} />
               </button>
-            )}
-            <strong className="top-bar-title">
-              {screen === 'editor' && activeNote ? getDisplayTitle(activeNote, t(lang, 'untitledNote')) : t(lang, 'appName')}
-            </strong>
-          </div>
+              <div className="v2-input-wrap" style={{ flex: 1 }}>
+                <input
+                  type="text"
+                  autoFocus
+                  className="v2-input"
+                  style={{ minHeight: '40px', borderRadius: '999px', paddingLeft: '16px', paddingRight: '38px' }}
+                  value={globalSearchQuery}
+                  onChange={(e) => {
+                    setGlobalSearchQuery(e.target.value);
+                    if (screen !== 'search') {
+                      prevScreenRef.current = screen;
+                      setScreen('search');
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setTopSearchOpen(false);
+                      setGlobalSearchQuery('');
+                      if (screen === 'search') {
+                        setScreen(prevScreenRef.current === 'search' ? 'home' : prevScreenRef.current);
+                      }
+                    }
+                  }}
+                  placeholder={t(lang, 'searchPlaceholder')}
+                  aria-label={t(lang, 'search')}
+                />
+                {globalSearchQuery && (
+                  <div className="v2-input-actions">
+                    <button
+                      type="button"
+                      className="v2-input-icon-btn"
+                      aria-label="Clear"
+                      onClick={() => setGlobalSearchQuery('')}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                <button type="button" className="icon-btn" onClick={() => setSidebarOpen((v) => !v)} aria-label={t(lang, 'menu')}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                    <line x1="4" y1="8.5" x2="20" y2="8.5" />
+                    <line x1="4" y1="15.5" x2="15" y2="15.5" />
+                  </svg>
+                </button>
+                {screen === 'editor' && (
+                  <button type="button" className="icon-btn" onClick={() => setScreen('notes')} aria-label={t(lang, 'back')}>
+                    <ChevronLeft size={20} />
+                  </button>
+                )}
+                <strong className="top-bar-title">
+                  {screen === 'editor' && activeNote ? getDisplayTitle(activeNote, t(lang, 'untitledNote')) : t(lang, 'appName')}
+                </strong>
+              </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <SyncBadge syncState={syncState} isSignedIn={Boolean(user)} isOnline={isOnline} lang={lang} onClick={() => setScreen('sync')} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <SyncBadge syncState={syncState} isSignedIn={Boolean(user)} isOnline={isOnline} lang={lang} onClick={() => setScreen('sync')} />
 
-            <button type="button" className="icon-btn" onClick={() => setScreen('search')} aria-label={t(lang, 'search')}>
-              <Search size={18} />
-            </button>
-
-
-
-            {screen === 'editor' && activeNote && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    prevScreenRef.current = screen;
+                    setTopSearchOpen(true);
+                    setScreen('search');
+                  }}
+                  aria-label={t(lang, 'search')}
+                >
+                  <Search size={18} />
+                </button>
+                {screen === 'editor' && activeNote && (
               <>
                 <button
                   type="button"
@@ -890,6 +958,8 @@ export default function App() {
               </>
             )}
           </div>
+          </>
+          )}
         </header>
 
         {/* Due Reminders Banner */}
@@ -1049,15 +1119,6 @@ export default function App() {
           <main className="content-scroll">
             {screen === 'home' && (
               <div style={{ maxWidth: '880px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <button
-                  type="button"
-                  className="input"
-                  onClick={() => setScreen('search')}
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', cursor: 'pointer', textAlign: 'left' }}
-                >
-                  <Search size={17} /> {t(lang, 'searchPlaceholder')}
-                </button>
-
                 {notes.filter((n) => !n.deleted && !n.archived && n.pinned).length > 0 && (
                   <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <h2 style={{ margin: 0, fontSize: '16px' }}>{t(lang, 'pinnedNotes')}</h2>
@@ -1172,7 +1233,12 @@ export default function App() {
                 tags={tags}
                 searchIndex={searchIndexRef.current}
                 unlockedIds={unlockedNoteIds}
-                onOpenNote={(id, q) => handleOpenNote(id, q)}
+                externalQuery={globalSearchQuery}
+                onExternalQueryChange={setGlobalSearchQuery}
+                onOpenNote={(id, q) => {
+                  setTopSearchOpen(false);
+                  handleOpenNote(id, q);
+                }}
               />
             )}
 
