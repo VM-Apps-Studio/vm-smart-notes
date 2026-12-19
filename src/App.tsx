@@ -845,14 +845,17 @@ export default function App() {
         <header className="top-bar no-print">
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
             <button type="button" className="icon-btn" onClick={() => setSidebarOpen((v) => !v)} aria-label={t(lang, 'menu')}>
-              <Menu size={20} />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <line x1="4" y1="8.5" x2="20" y2="8.5" />
+                <line x1="4" y1="15.5" x2="15" y2="15.5" />
+              </svg>
             </button>
             {screen === 'editor' && (
               <button type="button" className="icon-btn" onClick={() => setScreen('notes')} aria-label={t(lang, 'back')}>
                 <ChevronLeft size={20} />
               </button>
             )}
-            <strong style={{ fontSize: '16px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <strong className="top-bar-title">
               {screen === 'editor' && activeNote ? getDisplayTitle(activeNote, t(lang, 'untitledNote')) : t(lang, 'appName')}
             </strong>
           </div>
@@ -864,15 +867,7 @@ export default function App() {
               <Search size={18} />
             </button>
 
-            <button
-              type="button"
-              className="v2-btn"
-              style={{ minHeight: '34px', padding: '0 10px', fontSize: '12px', flexShrink: 0 }}
-              onClick={() => updateSettings({ language: lang === 'hi' ? 'en' : 'hi' })}
-              aria-label={t(lang, 'languageLabel')}
-            >
-              <Globe size={13} /> {lang === 'hi' ? 'EN' : 'हि'}
-            </button>
+
 
             {screen === 'editor' && activeNote && (
               <>
@@ -1442,7 +1437,7 @@ export default function App() {
       </div>
 
       {/* Floating New Note Button */}
-      {!['editor', 'settings', 'backup', 'sync', 'help', 'search'].includes(screen) && (
+      {!['editor', 'settings', 'backup', 'sync', 'help', 'search', 'notebooks', 'tags'].includes(screen) && (
         <div className="no-print">
           {newMenuOpen && (
             <div

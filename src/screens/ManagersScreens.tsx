@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FolderPlus, GitMerge, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Download, FolderPlus, GitMerge, Pencil, RotateCcw, Trash2, Upload } from 'lucide-react';
 import {
   Category,
   ConflictNotice,
@@ -56,26 +56,46 @@ export const NotebooksManagerScreen: React.FC<{
     <div style={{ maxWidth: '760px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <h2 style={{ margin: 0 }}>{t(lang, 'notebooks')}</h2>
 
-      <div className="card" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="card" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <label
+          title="Color"
+          style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: '999px',
+            background: newNbColor,
+            flexShrink: 0,
+            cursor: 'pointer',
+            overflow: 'hidden',
+            display: 'inline-flex',
+          }}
+        >
+          <input
+            type="color"
+            value={newNbColor}
+            onChange={(e) => setNewNbColor(e.target.value)}
+            style={{ opacity: 0, width: '100%', height: '100%', cursor: 'pointer' }}
+          />
+        </label>
         <input
           type="text"
           className="input"
-          style={{ flex: 1, minWidth: '180px' }}
+          style={{ flex: 1, minWidth: 0 }}
           value={newNbName}
           onChange={(e) => setNewNbName(e.target.value)}
           placeholder={t(lang, 'newNotebook')}
         />
-        <input type="color" value={newNbColor} onChange={(e) => setNewNbColor(e.target.value)} style={{ width: '40px', height: '40px', border: 'none', background: 'transparent' }} />
         <button
           type="button"
           className="btn btn-primary"
+          style={{ flexShrink: 0, padding: '0 14px', minHeight: '40px' }}
           onClick={() => {
             if (!newNbName.trim()) return;
             onCreateNotebook(newNbName.trim(), newNbColor);
             setNewNbName('');
           }}
         >
-          <FolderPlus size={16} /> {t(lang, 'create')}
+          <FolderPlus size={15} /> {t(lang, 'create')}
         </button>
       </div>
 
@@ -84,37 +104,40 @@ export const NotebooksManagerScreen: React.FC<{
         const count = notes.filter((n) => n.notebookId === nb.id && !n.deleted).length;
         return (
           <div key={nb.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ width: '14px', height: '14px', borderRadius: '999px', background: nb.colour }} />
-                <strong>{nb.name}</strong>
-                <span className="chip">{count}</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                <span style={{ width: '12px', height: '12px', borderRadius: '999px', background: nb.colour, flexShrink: 0 }} />
+                <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '15px' }}>{nb.name}</strong>
+                <span className="chip" style={{ flexShrink: 0 }}>{count}</span>
               </div>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
                 <button
                   type="button"
-                  className="btn"
-                  style={{ minHeight: '34px', fontSize: '12px' }}
+                  className="v2-icon-pill"
+                  title={t(lang, 'rename')}
+                  aria-label={t(lang, 'rename')}
                   onClick={() => {
                     const next = window.prompt(t(lang, 'rename'), nb.name);
                     if (next?.trim()) onRenameNotebook(nb.id, next.trim());
                   }}
                 >
-                  {t(lang, 'rename')}
+                  <Pencil size={14} />
                 </button>
                 <button
                   type="button"
-                  className="btn"
-                  style={{ minHeight: '34px', fontSize: '12px' }}
+                  className="v2-icon-pill"
+                  title="ZIP"
+                  aria-label="ZIP"
                   onClick={() => onExportNotebookZip(nb)}
                 >
-                  ZIP
+                  <Download size={14} />
                 </button>
                 {activeNotebooks.length > 1 && (
                   <button
                     type="button"
-                    className="btn btn-danger"
-                    style={{ minHeight: '34px', fontSize: '12px' }}
+                    className="v2-icon-pill danger"
+                    title={t(lang, 'delete')}
+                    aria-label={t(lang, 'delete')}
                     onClick={() => {
                       setDeleteTarget(nb);
                       setMoveToId('trash');
