@@ -573,19 +573,125 @@ export const SyncConflictsScreen: React.FC<{
 );
 
 /* 7. Help & Shortcuts Screen */
-export const HelpScreen: React.FC<{ lang: LanguageCode }> = ({ lang }) => (
-  <div style={{ maxWidth: '760px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-    <h2 style={{ margin: 0 }}>{t(lang, 'helpShortcuts')}</h2>
-    <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '14px', lineHeight: 1.6 }}>
-      <div><code># </code> → {t(lang, 'heading1')}</div>
-      <div><code>## </code> → {t(lang, 'heading2')}</div>
-      <div><code>- </code> → {t(lang, 'bulletList')}</div>
-      <div><code>1. </code> → {t(lang, 'numberedList')}</div>
-      <div><code>[] </code> → {t(lang, 'checklist')}</div>
-      <div><code>```</code> → {t(lang, 'codeBlock')}</div>
-      <div><code>---</code> → {t(lang, 'divider')}</div>
-      <div><code>/</code> → Slash menu (all blocks)</div>
-      <div><code>Ctrl/Cmd + F</code> → {t(lang, 'findInNotePlaceholder')}</div>
+export const HelpScreen: React.FC<{ lang: LanguageCode }> = ({ lang }) => {
+  const isHi = lang === 'hi';
+  const sections = isHi
+    ? [
+        {
+          title: '1. शुरुआत करें (Home और नोट्स)',
+          items: [
+            'नीचे दाईं ओर "+ नया नोट" बटन दबाकर टेक्स्ट, चेकलिस्ट, कोड या प्रश्न नोट बनाएँ।',
+            'साइडबार (ऊपर बाईं ओर 2-लाइन आइकॉन) से All Notes, Pinned, Favourites और Tasks पर सीधे जाएँ।',
+          ],
+        },
+        {
+          title: '2. तेज़ खोज (Top-Bar Search Overlay)',
+          items: [
+            'टॉप बार के 🔍 आइकॉन पर टैप करते ही वहीं एक साफ़ सर्च बार खुल जाता है।',
+            'नतीजों को छाँटने के लिए "फ़िल्टर" पिल पर टैप करें—वहाँ Notebook, Tag, Type, Date, Pinned और Archived विकल्प मिलेंगे।',
+          ],
+        },
+        {
+          title: '3. संगठन (Notebooks और Tags)',
+          items: [
+            'साइडबार → "नोटबुक प्रबंधन" से नई नोटबुक बनाएँ, रंग चुनें और अनुभाग (Section) जोड़ें।',
+            'हर कार्ड के दाईं ओर आइकॉन बटन हैं: ✏️ नाम बदलें, ↓ ZIP एक्सपोर्ट और 🗑 डिलीट।',
+            '"Tags" स्क्रीन से एक या कई नोट्स को एक विषय के नीचे जोड़ें।',
+          ],
+        },
+        {
+          title: '4. स्मार्ट एडिटर फ़ीचर',
+          items: [
+            'Code ब्लॉक में वन-टैप Copy बटन है। Checklist में पूरे हुए टास्क सीधे Tasks स्क्रीन में दिखते हैं।',
+            'Question ब्लॉक, Toggle ब्लॉक, Heading collapse, Table और Image भी एक ही नोट में जोड़ सकते हैं।',
+          ],
+        },
+        {
+          title: '5. सुरक्षा, सिंक और बैकअप',
+          items: [
+            'Settings → Security से 4–8 अंकों का App Lock PIN लगाएँ और रिकवरी फ़्रेज़ सुरक्षित रखें।',
+            'आपका डेटा पहले फ़ोन (IndexedDB) में सुरक्षित रहता है। Settings → Backup से कभी भी JSON/ZIP बैकअप लें।',
+          ],
+        },
+        {
+          title: '6. ऐप अपडेट करना (1-टैप Auto-Update)',
+          items: [
+            'साइडबार या Settings → About में "अपडेट जाँचें" बटन दबाएँ।',
+            'नया वर्ज़न मिलने पर वही बटन "डाउनलोड और इंस्टॉल करें" में बदल जाता है—पुराने नोट्स सुरक्षित रहते हैं।',
+          ],
+        },
+      ]
+    : [
+        {
+          title: '1. Getting Started (Home & Notes)',
+          items: [
+            'Tap "+ New note" at the bottom-right to create a text, checklist, code, or question note.',
+            'Use the 2-line menu icon (top-left) to jump to All Notes, Pinned, Favourites, and Tasks.',
+          ],
+        },
+        {
+          title: '2. Fast Search (Top-Bar Overlay)',
+          items: [
+            'Tap the 🔍 icon in the top bar to expand the live search bar right in place.',
+            'Tap the "Filters" pill to filter by Notebook, Tag, Type, Date, Pinned, or Archived notes.',
+          ],
+        },
+        {
+          title: '3. Organize (Notebooks & Tags)',
+          items: [
+            'Open Sidebar → "Manage Notebooks" to create notebooks, pick a colour dot, and add sections.',
+            'Use the compact right-side icons on every card: ✏️ Rename, ↓ ZIP export, and 🗑 Delete.',
+            'Group related notes across notebooks using Tags.',
+          ],
+        },
+        {
+          title: '4. Rich Editor Blocks',
+          items: [
+            'Code blocks include a one-tap Copy button. Checklist items appear automatically in Tasks.',
+            'Insert Question blocks, collapsible headings, Toggle blocks, Tables, and Images inside any note.',
+          ],
+        },
+        {
+          title: '5. Security, Sync & Backup',
+          items: [
+            'Set a 4–8 digit App Lock PIN in Settings → Security and save your recovery phrase.',
+            'All notes live locally in IndexedDB first. Use Settings → Backup to save JSON/ZIP backups anytime.',
+          ],
+        },
+        {
+          title: '6. Updating the App (1-Tap Auto-Update)',
+          items: [
+            'Tap "Check for Updates" from the Sidebar or Settings → About.',
+            'When a newer version is available, the same button switches to "Download & Install" — your notes stay intact.',
+          ],
+        },
+      ];
+
+  return (
+    <div className="v2-settings">
+      <h2 style={{ margin: '0 4px', fontSize: '22px', fontWeight: 700, lineHeight: 1.3 }}>
+        {isHi ? 'उपयोगकर्ता गाइड और सहायता' : 'User Guide & Help'}
+      </h2>
+
+      {sections.map((sec) => (
+        <section key={sec.title} className="v2-group">
+          <div className="v2-group-header">{sec.title}</div>
+          <div className="v2-group-card" style={{ gap: '8px' }}>
+            {sec.items.map((line, i) => (
+              <div
+                key={i}
+                style={{
+                  fontSize: '14px',
+                  lineHeight: 1.55,
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                • {line}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
-  </div>
-);
+  );
+};

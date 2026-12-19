@@ -63,7 +63,7 @@ jobs:
 
           with open("package.json", "r", encoding="utf-8") as f:
               pkg = json.load(f)
-          version_name = pkg.get("version", "1.0.0")
+          version_name = pkg.get("version", "1.1.0")
           version_code = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
 
           manifest_path = "android/app/src/main/AndroidManifest.xml"

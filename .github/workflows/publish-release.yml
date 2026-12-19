@@ -75,7 +75,7 @@ jobs:
               pkg = json.load(f)
           version_name = os.environ.get("GITHUB_REF_NAME", "")
           if not version_name.startswith("v"):
-              version_name = pkg.get("version", "1.0.0")
+              version_name = pkg.get("version", "1.1.0")
           else:
               version_name = version_name.lstrip("v")
           version_code = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))

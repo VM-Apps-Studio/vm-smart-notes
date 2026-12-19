@@ -27,6 +27,7 @@ import {
   Tag as TagIcon,
   Trash2,
   Unlock,
+  RefreshCw,
   X,
 } from 'lucide-react';
 import {
@@ -85,6 +86,7 @@ import { NoteCard } from './components/NoteCard';
 import { NoteEditor } from './editor/NoteEditor';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { APP_VERSION, getInstalledVersionInfo } from './lib/appUpdate';
 import { SearchScreen } from './screens/SearchScreen';
 import { TasksScreen } from './screens/TasksScreen';
 import {
@@ -128,6 +130,8 @@ export default function App() {
   const [topSearchOpen, setTopSearchOpen] = useState(false);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const prevScreenRef = useRef<ActiveScreen>('home');
+  const [appVerLabel, setAppVerLabel] = useState<string>(`v${APP_VERSION}`);
+  const [updateCheckTrigger, setUpdateCheckTrigger] = useState(0);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [noteActionsOpen, setNoteActionsOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -215,6 +219,10 @@ export default function App() {
   useEffect(() => {
     loadAllFromDb();
   }, [loadAllFromDb]);
+
+  useEffect(() => {
+    getInstalledVersionInfo().then((info) => setAppVerLabel(`v${info.versionName}`)).catch(() => {});
+  }, []);
 
   // Apply theme, accent, and document language
   useEffect(() => {
@@ -835,11 +843,38 @@ export default function App() {
           </button>
           <button
             type="button"
+            className="sidebar-item"
+            onClick={() => {
+              navTo('settings');
+              setUpdateCheckTrigger((n) => n + 1);
+            }}
+          >
+            <RefreshCw size={16} /> <span>{t(lang, 'checkForUpdatesBtn')}</span>
+          </button>
+          <button
+            type="button"
             className={`sidebar-item ${screen === 'settings' ? 'active' : ''}`}
             onClick={() => navTo('settings')}
           >
             <SettingsIcon size={16} /> <span>{t(lang, 'settings')}</span>
           </button>
+
+          <div
+            style={{
+              marginTop: 'auto',
+              padding: '14px 12px 6px',
+              fontSize: '12px',
+              color: 'var(--text-muted)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>{t(lang, 'appName')}</span>
+            <span className="chip" style={{ fontWeight: 700, padding: '2px 8px' }}>
+              {appVerLabel}
+            </span>
+          </div>
         </nav>
       </aside>
 
@@ -1490,6 +1525,7 @@ export default function App() {
                   await deferredInstallPrompt.userChoice;
                   setDeferredInstallPrompt(null);
                 }}
+                autoCheckUpdateTrigger={updateCheckTrigger}
                 onEraseAllData={async () => {
                   await eraseAllLocalData();
                   await loadAllFromDb();

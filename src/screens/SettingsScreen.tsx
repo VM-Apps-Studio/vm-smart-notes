@@ -7,10 +7,12 @@ import { getDB } from '../lib/db';
 import { generateRecoveryPhrase, hashPin } from '../lib/crypto';
 import { downloadBlob } from '../lib/exportImport';
 import {
+  APP_VERSION,
   AppUpdateCheckResult,
   checkForAppUpdates,
   downloadAndInstallUpdate,
-  getInstalledVersionLabel,
+  getInstalledVersionInfo,
+  InstalledVersionInfo,
 } from '../lib/appUpdate';
 
 interface SettingsScreenProps {
@@ -27,6 +29,7 @@ interface SettingsScreenProps {
   onOpenRestore: () => void;
   onInstallPwa: () => void;
   onEraseAllData: () => Promise<void>;
+  autoCheckUpdateTrigger?: number;
   onToast: (msg: string) => void;
 }
 
@@ -54,6 +57,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onOpenRestore,
   onInstallPwa,
   onEraseAllData,
+  autoCheckUpdateTrigger = 0,
   onToast,
 }) => {
   const lang: LanguageCode = settings.language;
@@ -63,7 +67,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [recoveryPhrase, setRecoveryPhrase] = useState('');
   const [eraseText, setEraseText] = useState('');
   const [showSignOutModal, setShowSignOutModal] = useState(false);
-  const [installedVersion, setInstalledVersion] = useState<string>('v1.0.0');
+  const [versionInfo, setVersionInfo] = useState<InstalledVersionInfo>({ versionName: APP_VERSION, versionCode: null });
+  const aboutRef = React.useRef<HTMLElement | null>(null);
   const [updateChecking, setUpdateChecking] = useState(false);
   const [updateDownloading, setUpdateDownloading] = useState(false);
   const [updateResult, setUpdateResult] = useState<AppUpdateCheckResult | null>(null);
@@ -79,7 +84,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       const total = atts.reduce((acc, a) => acc + (a.deleted ? 0 : a.sizeBytes || 0), 0);
       setStorageBytes(total);
     })();
-    getInstalledVersionLabel().then(setInstalledVersion).catch(() => {});
+    getInstalledVersionInfo().then(setVersionInfo).catch(() => {});
   }, []);
 
   const handleSetPin = async () => {
@@ -153,6 +158,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       setUpdateDownloading(false);
     }
   };
+
+
+  useEffect(() => {
+    if (autoCheckUpdateTrigger > 0) {
+      aboutRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      handleCheckForUpdates();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCheckUpdateTrigger]);
 
   const renderSwitchRow = (
     label: string,
@@ -704,34 +718,46 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </section>
 
       {/* 9. About, Updates & Danger Zone */}
-      <section className="v2-group">
+      <section ref={aboutRef} className="v2-group">
         <div className="v2-group-header">{t(lang, 'secAbout')}</div>
         <div className="v2-group-card">
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <strong style={{ fontSize: '15px' }}>{t(lang, 'appName')}</strong>
+            <span
+              className="chip"
+              style={{
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                fontWeight: 700,
+              }}
+            >
+              v{versionInfo.versionName}
+            </span>
+            {versionInfo.versionCode && (
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Build {versionInfo.versionCode}
+              </span>
+            )}
+          </div>
           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            <strong>{t(lang, 'appName')}</strong> {installedVersion} — {t(lang, 'whereDataLives')}
+            {t(lang, 'whereDataLives')}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <button
-                type="button"
-                className="v2-btn v2-btn-primary"
-                disabled={updateChecking || updateDownloading}
-                onClick={handleCheckForUpdates}
-              >
-                {updateChecking ? t(lang, 'checkingUpdates') : t(lang, 'checkForUpdatesBtn')}
-              </button>
-              {updateResult?.updateAvailable && (
-                <button
-                  type="button"
-                  className="v2-btn"
-                  disabled={updateDownloading}
-                  onClick={handleDownloadUpdate}
-                >
-                  {updateDownloading ? t(lang, 'downloadingUpdate') : t(lang, 'downloadAndInstallBtn')}
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              className="v2-btn v2-btn-primary"
+              disabled={updateChecking || updateDownloading}
+              onClick={updateResult?.updateAvailable ? handleDownloadUpdate : handleCheckForUpdates}
+            >
+              {updateChecking
+                ? t(lang, 'checkingUpdates')
+                : updateDownloading
+                  ? t(lang, 'downloadingUpdate')
+                  : updateResult?.updateAvailable
+                    ? t(lang, 'downloadAndInstallBtn')
+                    : t(lang, 'checkForUpdatesBtn')}
+            </button>
             {updateStatusMsg && (
               <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                 {updateStatusMsg}

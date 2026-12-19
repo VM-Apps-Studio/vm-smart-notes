@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 object AppUpdateChecker {
 
     const val APP_KEY = "vm-smart-notes"
+    const val DEFAULT_VERSION_NAME = "1.1.0"
     const val RELEASES_REPO = "VM-Apps-Studio/vm-app-releases"
     const val MANIFEST_URL =
         "https://raw.githubusercontent.com/VM-Apps-Studio/vm-app-releases/main/versions.json"
@@ -66,10 +67,10 @@ object AppUpdateChecker {
             }
             VersionInfo(
                 versionCode = code,
-                versionName = pInfo.versionName ?: "1.0.0",
+                versionName = pInfo.versionName ?: DEFAULT_VERSION_NAME,
             )
         } catch (e: Exception) {
-            VersionInfo(versionCode = 1L, versionName = "1.0.0")
+            VersionInfo(versionCode = 1L, versionName = DEFAULT_VERSION_NAME)
         }
     }
 
@@ -106,7 +107,7 @@ object AppUpdateChecker {
                     ?: throw Exception("Entry '$APP_KEY' not found in versions.json")
 
                 val remoteCode = appObj.optLong("versionCode", 0L)
-                val remoteName = appObj.optString("versionName", "1.0.0")
+                val remoteName = appObj.optString("versionName", DEFAULT_VERSION_NAME)
                 val apkUrl = appObj.optString("apkUrl", "")
                     .ifBlank { appObj.optString("downloadUrl", "") }
                 val notes = appObj.optString("releaseNotes", "")

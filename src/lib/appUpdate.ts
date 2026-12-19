@@ -1,6 +1,12 @@
 export const APP_KEY = 'vm-smart-notes';
+export const APP_VERSION = '1.1.0';
 export const MANIFEST_URL =
   'https://raw.githubusercontent.com/VM-Apps-Studio/vm-app-releases/main/versions.json';
+
+export interface InstalledVersionInfo {
+  versionName: string;
+  versionCode: number | null;
+}
 
 export interface AppUpdateCheckResult {
   updateAvailable: boolean;
@@ -27,17 +33,25 @@ function getNativePlugin(): NativeAppUpdatePlugin | null {
   return plugin || null;
 }
 
-export async function getInstalledVersionLabel(): Promise<string> {
+export async function getInstalledVersionInfo(): Promise<InstalledVersionInfo> {
   const plugin = getNativePlugin();
   if (plugin) {
     try {
       const info = await plugin.getCurrentVersion();
-      return `v${info.versionName} (${info.versionCode})`;
+      return {
+        versionName: info.versionName || APP_VERSION,
+        versionCode: Number(info.versionCode) || null,
+      };
     } catch {
       // Fallback below
     }
   }
-  return 'v1.0.0';
+  return { versionName: APP_VERSION, versionCode: null };
+}
+
+export async function getInstalledVersionLabel(): Promise<string> {
+  const info = await getInstalledVersionInfo();
+  return info.versionCode ? `v${info.versionName} • Build ${info.versionCode}` : `v${info.versionName}`;
 }
 
 export async function checkForAppUpdates(): Promise<AppUpdateCheckResult> {
@@ -59,14 +73,14 @@ export async function checkForAppUpdates(): Promise<AppUpdateCheckResult> {
     throw new Error(`Entry '${APP_KEY}' not found`);
   }
   const latestVersionCode = Number(entry.versionCode || 0);
-  const latestVersionName = String(entry.versionName || '1.0.0');
+  const latestVersionName = String(entry.versionName || APP_VERSION);
   const apkUrl = String(entry.apkUrl || entry.downloadUrl || '');
   const releaseNotes = String(entry.releaseNotes || '');
 
   return {
     updateAvailable: latestVersionCode > 1 && Boolean(apkUrl),
     currentVersionCode: 1,
-    currentVersionName: '1.0.0',
+    currentVersionName: APP_VERSION,
     latestVersionCode,
     latestVersionName,
     apkUrl,
